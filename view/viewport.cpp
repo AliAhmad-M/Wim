@@ -1,9 +1,13 @@
 #include "viewport.h"
+
 #include <iostream>
+#include "../common/color.h"
 
 #define EDITOR_NORMAL_MODE 0
 #define EDITOR_INSERT_MODE 1
 #define EDITOR_COMMAND_MODE 2
+
+#define PADDING 8
 
 viewport_t init_viewport(const file_buffer_t& buffer) {
     // Get console width and height
@@ -123,13 +127,13 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
 
         if (line_idx < viewport.buffer.lines.size()) {
             // Line number
-            printf("%4d ", line_idx + 1);
+            printf(CYN "%d.   " CRESET, line_idx + 1);
 
             // Line content
             std::cout << viewport.buffer.lines[line_idx];
         } else {
             // Empty
-            printf("~");
+            printf(BLU "~" CRESET);
         }
         std::cout << '\n';
     }
@@ -137,35 +141,45 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
     // Status bar
     std::cout << std::string(viewport.width, '-') << '\n';
 
-    if (viewport.buffer.name.empty()) {
-        printf("[No Name]");
-    } else {
-        printf("\"%s\"", viewport.buffer.name.c_str());
-    }
-
-    // Show lines + cursor position
-    printf(" %zu lines", viewport.buffer.lines.size());
-    printf(" %d,%d", viewport.cursor_row + 1, viewport.cursor_col + 1);
-
-
-    // Show mode
+    // Create the status line components
+    std::string left_status;
     switch (mode) {
     case EDITOR_NORMAL_MODE:
-        printf(" -- NORMAL --");
-        
+        if (viewport.buffer.name.empty()) {
+            left_status = "[No Name]";
+        }
+        else {
+            left_status = "\"" + viewport.buffer.name + "\"";
+        }
+        if (viewport.buffer.newfile) left_status += YEL " [New]" CRESET;
         break;
 
     case EDITOR_INSERT_MODE:
-        printf(" -- INSERT --");
+        left_status = "-- INSERT --";
         break;
 
     case EDITOR_COMMAND_MODE:
-        printf(" %s", command_buffer.c_str());
-        break;
-
-    default:
+        left_status = command_buffer;
         break;
     }
+
+    // Create right status
+    char right_status[128];
+    snprintf(right_status, sizeof(right_status), "%s    %d,%d    %zu lines",
+        viewport.buffer.modified ? RED "Not saved" CRESET : GRN "Saved" CRESET,
+        viewport.cursor_row + 1, viewport.cursor_col + 1,
+        viewport.buffer.lines.size()
+    );
+
+    // Calculate spacing
+    int left_len = (int)left_status.length();
+    int right_len = (int)strlen(right_status);
+
+    int spacing = viewport.width - left_len - right_len;
+    spacing += PADDING;
+
+    // Print status line
+    printf("%s%*s%s", left_status.c_str(), spacing, "", right_status);
 
     std::cout << std::flush;
 

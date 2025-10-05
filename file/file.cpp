@@ -7,6 +7,7 @@ file_buffer_t load_file(const std::string& filename) {
 
     buffer.name = filename;
     buffer.modified = false;
+    buffer.newfile = false;
 
     // Open file for reading
     FILE* file = fopen(filename.c_str(), "r");

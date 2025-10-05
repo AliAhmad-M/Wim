@@ -139,6 +139,7 @@
     <ClCompile Include="view\viewport.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="common\color.h" />
     <ClInclude Include="edit\editor.h" />
     <ClInclude Include="file\file.h" />
     <ClInclude Include="view\viewport.h" />

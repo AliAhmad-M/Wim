@@ -91,7 +91,6 @@ void handle_normal_mode(editor_t& editor, int key) {
 
 			if (editor.viewport.cursor_col < line_length)
 				editor.viewport.cursor_col++;
-
 		}
 
 		break;
