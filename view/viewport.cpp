@@ -1,0 +1,193 @@
+#include "viewport.h"
+#include <iostream>
+
+#define EDITOR_NORMAL_MODE 0
+#define EDITOR_INSERT_MODE 1
+#define EDITOR_COMMAND_MODE 2
+
+viewport_t init_viewport(const file_buffer_t& buffer) {
+    // Get console width and height
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
+    int width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+    int height = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+
+    // Create viewport
+    viewport_t viewport;
+    viewport.width = width;
+    viewport.height = height;
+    viewport.buffer = buffer;
+    viewport.cursor_row = 0;
+    viewport.cursor_col = 0;
+    viewport.scroll_offset = 0;
+
+    // Initialize console state
+    viewport.original_state.buffer = nullptr;
+    viewport.original_state.buffer_size.X = 0;
+    viewport.original_state.buffer_size.Y = 0;
+
+    // Save the current console state
+    save_console_state(viewport);
+
+    return viewport;
+}
+
+void save_console_state(viewport_t& viewport) {
+    HANDLE h_console = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+
+    if (!GetConsoleScreenBufferInfo(h_console, &csbi)) {
+        return;
+    }
+
+    // Save cursor position
+    viewport.original_state.cursor_pos = csbi.dwCursorPosition;
+
+    // Save window dimensions
+    viewport.original_state.window = csbi.srWindow;
+
+    // Calculate buffer size
+    viewport.original_state.buffer_size.X = csbi.dwSize.X;
+    viewport.original_state.buffer_size.Y = csbi.dwSize.Y;
+
+    // Allocate buffer for screen contents
+    DWORD buffer_size = viewport.original_state.buffer_size.X * viewport.original_state.buffer_size.Y;
+    viewport.original_state.buffer = new CHAR_INFO[buffer_size];
+
+    // Read entire console buffer
+    COORD buffer_coord = { 0, 0 };
+    SMALL_RECT read_region = {
+        0, 0,
+        (SHORT)(viewport.original_state.buffer_size.X - 1),
+        (SHORT)(viewport.original_state.buffer_size.Y - 1)
+    };
+
+    if (!ReadConsoleOutput(h_console, viewport.original_state.buffer,
+        viewport.original_state.buffer_size, buffer_coord, &read_region)) {
+        // Failed to read, clean up
+        delete[] viewport.original_state.buffer;
+        viewport.original_state.buffer = nullptr;
+    }
+}
+
+void restore_console_state(const viewport_t& viewport) {
+    // No saved state
+    if (viewport.original_state.buffer == nullptr) {
+        clear_screen();
+        return;
+    }
+
+    HANDLE h_console = GetStdHandle(STD_OUTPUT_HANDLE);
+
+    // Restore console buffer contents
+    COORD buffer_coord = { 0, 0 };
+    SMALL_RECT write_region = {
+        0, 0,
+        (SHORT)(viewport.original_state.buffer_size.X - 1),
+        (SHORT)(viewport.original_state.buffer_size.Y - 1)
+    };
+
+    WriteConsoleOutput(h_console, viewport.original_state.buffer,
+        viewport.original_state.buffer_size, buffer_coord, &write_region);
+
+    // Restore cursor position
+    SetConsoleCursorPosition(h_console, viewport.original_state.cursor_pos);
+}
+
+void clear_screen() {
+    // Get console properties
+    HANDLE h_console = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD screen_coords = { 0, 0 };
+    DWORD chars_written;
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    DWORD console_size;
+
+    GetConsoleScreenBufferInfo(h_console, &csbi);
+    console_size = csbi.dwSize.X * csbi.dwSize.Y;
+
+    // Clear console screen
+    FillConsoleOutputCharacter(h_console, ' ', console_size, screen_coords, &chars_written);
+    GetConsoleScreenBufferInfo(h_console, &csbi);
+    FillConsoleOutputAttribute(h_console, csbi.wAttributes, console_size, screen_coords, &chars_written);
+    SetConsoleCursorPosition(h_console, screen_coords);
+}
+
+void render_viewport(const viewport_t& viewport, int mode, const std::string& command_buffer) {
+    clear_screen();
+
+    int content_height = viewport.height - 2;
+
+    // Display file content with line numbers
+    for (int i = 0; i < content_height; i++) {
+        int line_idx = i + viewport.scroll_offset;
+
+        if (line_idx < viewport.buffer.lines.size()) {
+            // Line number
+            printf("%4d ", line_idx + 1);
+
+            // Line content
+            std::cout << viewport.buffer.lines[line_idx];
+        } else {
+            // Empty
+            printf("~");
+        }
+        std::cout << '\n';
+    }
+
+    // Status bar
+    std::cout << std::string(viewport.width, '-') << '\n';
+
+    if (viewport.buffer.name.empty()) {
+        printf("[No Name]");
+    } else {
+        printf("\"%s\"", viewport.buffer.name.c_str());
+    }
+
+    // Show lines + cursor position
+    printf(" %zu lines", viewport.buffer.lines.size());
+    printf(" %d,%d", viewport.cursor_row + 1, viewport.cursor_col + 1);
+
+
+    // Show mode
+    switch (mode) {
+    case EDITOR_NORMAL_MODE:
+        printf(" -- NORMAL --");
+        
+        break;
+
+    case EDITOR_INSERT_MODE:
+        printf(" -- INSERT --");
+        break;
+
+    case EDITOR_COMMAND_MODE:
+        printf(" %s", command_buffer.c_str());
+        break;
+
+    default:
+        break;
+    }
+
+    std::cout << std::flush;
+
+    // Calculate cursor position
+    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD cursorPos;
+    cursorPos.X = 5 + viewport.cursor_col;
+    cursorPos.Y = viewport.cursor_row - viewport.scroll_offset;
+
+    // Make sure cursor is visible
+    CONSOLE_CURSOR_INFO cursorInfo;
+    cursorInfo.dwSize = 100;
+    cursorInfo.bVisible = TRUE;
+    SetConsoleCursorInfo(hConsole, &cursorInfo);
+
+    // Set cursor position
+    SetConsoleCursorPosition(hConsole, cursorPos);
+}
+
+void cleanup_viewport(viewport_t& viewport) {
+    if (viewport.original_state.buffer != nullptr) {
+        delete[] viewport.original_state.buffer;
+        viewport.original_state.buffer = nullptr;
+    }
+}

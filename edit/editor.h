@@ -1,0 +1,40 @@
+#pragma once
+
+#include <stdbool.h>
+#include <string>
+
+#include "../view/viewport.h"
+
+typedef enum {
+	NORMAL,
+	INSERT,
+	COMMAND
+} editor_mode_t;
+
+typedef struct {
+	viewport_t viewport;
+	editor_mode_t mode;
+
+	std::string command_buffer;
+} editor_t;
+
+const std::string delimeters_opening = "([{'`\"";
+const std::string delimeters_closing = ")]}'`\"";
+
+editor_t init_editor(const std::string& filename);
+
+// Command execution
+bool execute_command(editor_t& editor);
+
+// Character input
+void insert_character(editor_t& editor, int key);
+
+// Input handling
+void handle_normal_mode(editor_t& editor, int key);
+void handle_insert_mode(editor_t& editor, int key, bool special_key);
+bool handle_command_mode(editor_t& editor, int key);
+
+// Main editor loop
+void editor_update(editor_t& editor);
+
+void cleanup_editor(editor_t& editor);
