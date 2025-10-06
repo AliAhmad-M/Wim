@@ -26,10 +26,15 @@ editor_t init_editor(const std::string& filename);
 // Command execution
 bool execute_command(editor_t& editor);
 
+// Append a new line after current line
+void append_newline(editor_t& editor);
+
+// Insert a new line character at cursor position
+void insert_newline(editor_t& editor);
+
 // Character input
 void insert_character(editor_t& editor, int key);
 
-// Input handling
 void handle_normal_mode(editor_t& editor, int key);
 void handle_insert_mode(editor_t& editor, int key, bool special_key);
 bool handle_command_mode(editor_t& editor, int key);

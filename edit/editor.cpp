@@ -3,17 +3,18 @@
 #include <conio.h>
 #include "../file/file.h"
 
-#define U_ARROW 72
-#define D_ARROW 80
-#define L_ARROW 75
-#define R_ARROW 77
+#define U_ARROW 0x48
+#define D_ARROW 0x50
+#define L_ARROW 0x4b
+#define R_ARROW 0x4d
 
-#define ESCAPE	27
-#define BCKSPACE 8
-#define ENTER	13
-#define TAB		 9
+#define ESCAPE	0x1b
+#define BSPACE	0x08
+#define DELETE	0x53
+#define ENTER	0x0d
+#define TABKEY	0x09
 
-#define TABSPACE 4
+#define TABSPACE 0x04
 
 editor_t init_editor(const std::string& filename) {
 	editor_t editor;
@@ -65,6 +66,32 @@ bool execute_command(editor_t& editor) {
 	return true;
 }
 
+void append_newline(editor_t& editor) {
+	std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
+	editor.viewport.cursor_row++;
+
+	editor.viewport.buffer.lines.insert(
+		editor.viewport.buffer.lines.begin() + editor.viewport.cursor_row,
+		""
+	);
+	editor.viewport.cursor_col = 0;
+	editor.viewport.buffer.modified = true;
+}
+
+void insert_newline(editor_t& editor) {
+	std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
+	std::string remainder = line.substr(editor.viewport.cursor_col);
+	line = line.substr(0, editor.viewport.cursor_col);
+
+	editor.viewport.cursor_row++;
+	editor.viewport.buffer.lines.insert(
+		editor.viewport.buffer.lines.begin() + editor.viewport.cursor_row,
+		remainder
+	);
+	editor.viewport.cursor_col = 0;
+	editor.viewport.buffer.modified = true;
+}
+
 void insert_character(editor_t& editor, int key) {
 	std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
 	line.insert(editor.viewport.cursor_col, 1, (char)key);
@@ -76,15 +103,15 @@ void handle_normal_mode(editor_t& editor, int key) {
 	switch (key) {
 	// Movement - left (h), down (j), up (k), right (l)
 	// Left
-	case 'h':
+	case 'h': {
 		// Move back one column
 		if (editor.viewport.cursor_col > 0)
 			editor.viewport.cursor_col--;
 
 		break;
-
+	}
 	// Right
-	case 'l':
+	case 'l': {
 		// Move forward one column
 		if (editor.viewport.cursor_row < editor.viewport.buffer.lines.size()) {
 			int line_length = (int)editor.viewport.buffer.lines[editor.viewport.cursor_row].length();
@@ -94,9 +121,9 @@ void handle_normal_mode(editor_t& editor, int key) {
 		}
 
 		break;
-
+	}
 	// Down
-	case 'j':
+	case 'j': {
 		// Move down one row
 		if (editor.viewport.cursor_row < editor.viewport.buffer.lines.size() - 1) {
 			editor.viewport.cursor_row++;
@@ -107,9 +134,9 @@ void handle_normal_mode(editor_t& editor, int key) {
 
 		}
 		break;
-
+	}
 	// Up
-	case 'k':
+	case 'k': {
 		// Move up one row
 		if (editor.viewport.cursor_row > 0) {
 			editor.viewport.cursor_row--;
@@ -119,18 +146,33 @@ void handle_normal_mode(editor_t& editor, int key) {
 				editor.viewport.cursor_col = line_length;
 		}
 		break;
+	}
 
 	// Move to a different editor mode (insert, command)
-	// Insert
-	case 'i':
+	// Insert (default)
+	case 'i': {
 		editor.mode = INSERT;
 		break;
+	}
+
+	// Insert (default)
+	case 'a': {
+		editor.mode = INSERT;
+		break;
+	}
+
+	// Insert (at new line)
+	case 'o': {
+		append_newline(editor);
+		editor.mode = INSERT;
+		break;
+	}
 
 	// Command
 	case ':':
 		editor.mode = COMMAND;
 		editor.command_buffer = ":";
-
+		
 		break;
 	}
 }
@@ -145,7 +187,7 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 		break;
 
 	// Delete character when backspace pressed
-	case BCKSPACE: {
+	case BSPACE: {
 		if (editor.viewport.cursor_col > 0) {
 			std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
 			line.erase(editor.viewport.cursor_col - 1, 1);
@@ -166,24 +208,40 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 		break;
 	}
 
+	// Delete character when delete key pressed
+	case DELETE: {
+		if (special_key) {
+			std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
+
+			// Delete character at cursor position
+			if (editor.viewport.cursor_col < (int)line.length()) {
+				line.erase(editor.viewport.cursor_col, 1);
+				editor.viewport.buffer.modified = true;
+			}
+			// Join with next line if at end of current line
+			else if (editor.viewport.cursor_row < (int)editor.viewport.buffer.lines.size() - 1) {
+				std::string next_line = editor.viewport.buffer.lines[editor.viewport.cursor_row + 1];
+				editor.viewport.buffer.lines.erase(
+					editor.viewport.buffer.lines.begin() + editor.viewport.cursor_row + 1
+				);
+				line += next_line;
+				editor.viewport.buffer.modified = true;
+			}
+		}
+		else {
+			insert_character(editor, key);
+		}
+		break;
+	}
+
 	// Add a newline when enter is pressed
 	case ENTER: {
-		std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
-		std::string remainder = line.substr(editor.viewport.cursor_col);
-		line = line.substr(0, editor.viewport.cursor_col);
-
-		editor.viewport.cursor_row++;
-		editor.viewport.buffer.lines.insert(
-			editor.viewport.buffer.lines.begin() + editor.viewport.cursor_row,
-			remainder
-		);
-		editor.viewport.cursor_col = 0;
-		editor.viewport.buffer.modified = true;
+		insert_newline(editor);
 		break;
 	}
 
 	// Add indentation when tab is pressed
-	case TAB: {
+	case TABKEY: {
 		for (int i = 0; i < TABSPACE; i++)
 			insert_character(editor, ' ');
 
@@ -199,8 +257,7 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 				if (editor.viewport.cursor_col > line_length)
 					editor.viewport.cursor_col = line_length;
 			}
-		}
-		else {
+		} else {
 			// Insert 'H' character
 			insert_character(editor, key);
 		}
@@ -212,8 +269,7 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 		if (special_key) {
 			if (editor.viewport.cursor_col > 0)
 				editor.viewport.cursor_col--;
-		}
-		else {
+		} else {
 			// Insert 'K' character
 			insert_character(editor, key);
 		}
@@ -228,8 +284,7 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 				if (editor.viewport.cursor_col < line_length)
 					editor.viewport.cursor_col++;
 			}
-		}
-		else {
+		} else {
 			// Insert 'M' character
 			insert_character(editor, key);
 
@@ -246,8 +301,7 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 				if (editor.viewport.cursor_col > line_length)
 					editor.viewport.cursor_col = line_length;
 			}
-		}
-		else {
+		} else {
 			// Insert 'P' character
 			insert_character(editor, key);
 		}
@@ -288,7 +342,7 @@ bool handle_command_mode(editor_t& editor, int key){
 		status = execute_command(editor);
 		break;
 
-	case BCKSPACE:
+	case BSPACE:
 		if (editor.command_buffer.length() > 1) {
 			editor.command_buffer.pop_back();
 		}
