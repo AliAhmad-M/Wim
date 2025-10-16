@@ -26,6 +26,9 @@ typedef struct {
 
     // File buffer
     file_buffer_t buffer;
+
+    // File view
+    bool is_binary_view;
     
     // Console state
     console_state_t original_state;

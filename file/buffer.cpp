@@ -57,7 +57,7 @@ file_buffer_t load_file(const std::string& filename) {
 
 int save_file(file_buffer_t& buffer, int eflag) {
     // If existing file and not modified
-    if (!buffer.modified && !buffer.newfile) return 0;
+    if (!buffer.modified && !buffer.newfile && eflag == 0) return 0;
 
     // Open file for writing
     FILE* fp = fopen(buffer.name.c_str(), "w");
@@ -75,7 +75,7 @@ int save_file(file_buffer_t& buffer, int eflag) {
         }
 
         case ENCODING_TYPE_HFM: {
-
+            break;
         }
 
         default: {
@@ -84,7 +84,8 @@ int save_file(file_buffer_t& buffer, int eflag) {
         }
         }
         
-        fputc('\n', fp);
+        // Add newline
+        if (i < buffer.lines.size() - 1) fputc('\n', fp);
     }
 
     fclose(fp);

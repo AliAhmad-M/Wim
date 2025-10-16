@@ -27,7 +27,7 @@ typedef struct {
 const std::string delimeters_opening = "([{'`\"";
 const std::string delimeters_closing = ")]}'`\"";
 
-editor_t init_editor(const std::string& filename, encoding_flag_t eflag);
+editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is_binary_view);
 
 // Command execution
 bool execute_command(editor_t& editor);

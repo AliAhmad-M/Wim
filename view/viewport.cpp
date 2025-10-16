@@ -7,7 +7,8 @@
 #define EDITOR_INSERT_MODE 1
 #define EDITOR_COMMAND_MODE 2
 
-#define PADDING 8
+#define PADDING_STATUS_BAR 8
+#define PADDING_BINARY_VIEW 4
 
 viewport_t init_viewport(const file_buffer_t& buffer) {
     // Get console width and height
@@ -121,22 +122,60 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
 
     int content_height = viewport.height - 2;
 
-    // Display file content with line numbers
-    for (int i = 0; i < content_height; i++) {
-        int line_idx = i + viewport.scroll_offset;
-
-        if (line_idx < viewport.buffer.lines.size()) {
-            // Line number
-            printf(CYN "%d.   " CRESET, line_idx + 1);
-
-            // Line content
-            std::cout << viewport.buffer.lines[line_idx];
-        } else {
-            // Empty
-            printf(BLU "~" CRESET);
+    // Check if we are in binary view
+    if (viewport.is_binary_view) {
+        // Combine all lines into a single string
+        std::string data;
+        for (int i = 0; i < viewport.buffer.lines.size(); i++) {
+            data += viewport.buffer.lines[i];
+            if (i < viewport.buffer.lines.size() - 1) data += '\n';
         }
-        std::cout << '\n';
+
+        // Determine how many bytes per line fit on the sceen
+        int bytes_per_line = viewport.width / 3 - PADDING_BINARY_VIEW;
+        int total_bytes = (int)data.size();
+        int start_byte = viewport.scroll_offset * bytes_per_line;
+
+        for (int row = 0; row < content_height; ++row) {
+            int offset = start_byte + row * bytes_per_line;
+            if (offset >= total_bytes) {
+                printf(BLU "~" CRESET "\n");
+                continue;
+            }
+
+            // Print the line number / byte offset
+            printf(CYN "%06X: " CRESET, offset);
+
+            // Print bytes in hex
+            for (int b = 0; b < bytes_per_line && offset + b < total_bytes; ++b) {
+                unsigned char byte = (unsigned char)(data[offset + b]);
+                printf("%02X ", byte);
+            }
+            printf("\n");
+        }
     }
+
+    // Render contents in text view
+    else {
+        // Display file content with line numbers
+        for (int i = 0; i < content_height; i++) {
+            int line_idx = i + viewport.scroll_offset;
+
+            if (line_idx < viewport.buffer.lines.size()) {
+                // Line number
+                printf(CYN "%d.   " CRESET, line_idx + 1);
+
+                // Line content
+                std::cout << viewport.buffer.lines[line_idx];
+            }
+            else {
+                // Empty
+                printf(BLU "~" CRESET);
+            }
+            std::cout << '\n';
+        }
+    }
+
 
     // Status bar
     std::cout << std::string(viewport.width, '-') << '\n';
@@ -176,7 +215,7 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
     int right_len = (int)strlen(right_status);
 
     int spacing = viewport.width - left_len - right_len;
-    spacing += PADDING;
+    spacing += PADDING_STATUS_BAR;
 
     // Print status line
     printf("%s%*s%s", left_status.c_str(), spacing, "", right_status);
@@ -186,6 +225,7 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
     // Calculate cursor position
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
     COORD cursorPos;
+
     cursorPos.X = 5 + viewport.cursor_col;
     cursorPos.Y = viewport.cursor_row - viewport.scroll_offset;
 
@@ -197,6 +237,7 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
 
     // Set cursor position
     SetConsoleCursorPosition(hConsole, cursorPos);
+
 }
 
 void cleanup_viewport(viewport_t& viewport) {

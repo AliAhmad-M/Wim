@@ -19,7 +19,7 @@
 
 #define TABSPACE 0x04
 
-editor_t init_editor(const std::string& filename, encoding_flag_t eflag) {
+editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is_binary_view) {
 	editor_t editor;
 
 	// Load the file and initialize viewport
@@ -44,7 +44,9 @@ editor_t init_editor(const std::string& filename, encoding_flag_t eflag) {
 	}
 	}
 
+	// Initialize viewport
 	editor.viewport = init_viewport(buffer);
+	editor.viewport.is_binary_view = is_binary_view;
 
 	// Set initial editor state
 	editor.mode = NORMAL;
@@ -52,7 +54,6 @@ editor_t init_editor(const std::string& filename, encoding_flag_t eflag) {
 
 	return editor;
 }
-
 
 bool execute_command(editor_t& editor)
 {
@@ -70,21 +71,18 @@ bool execute_command(editor_t& editor)
 		main_cmd = cmd;
 	}
 
-	// Trim possible spaces (simple version)
+	// Trim possible spaces
 	while (!flag_str.empty() && flag_str[0] == ' ')
 		flag_str.erase(0, 1);
 
-
 	// Quit
-	if (main_cmd == "q") {
-		return false;
-	}
+	if (main_cmd == "q") return false;
 
 	// Save or Save and Quit
 	else if (main_cmd == "w" || main_cmd == "wq") {
 		// Encoding flags for saving
 		encoding_flag_t eflag = NONE;
-		if (flag_str == "-rle") 
+		if (strcmp(flag_str.c_str(), "-rle") == 0)
 			eflag = RLE;
 
 		// Save the file
@@ -95,6 +93,21 @@ bool execute_command(editor_t& editor)
 		if (main_cmd == "wq")
 			return false;
 
+		editor.mode = NORMAL;
+		editor.command_buffer = "";
+		return true;
+	}
+
+	// Toggle editor view
+	else if (main_cmd == "b" || main_cmd == "t") {
+		if (main_cmd == "b") {
+			// Binary view
+			editor.viewport.is_binary_view = true;
+		} else {
+			// Text view
+			editor.viewport.is_binary_view = false;
+		}
+			
 		editor.mode = NORMAL;
 		editor.command_buffer = "";
 		return true;
@@ -192,20 +205,22 @@ void handle_normal_mode(editor_t& editor, int key) {
 	// Move to a different editor mode (insert, command)
 	// Insert (default)
 	case 'i': {
-		editor.mode = INSERT;
+		if (!editor.viewport.is_binary_view) editor.mode = INSERT;
 		break;
 	}
 
 	// Insert (default)
 	case 'a': {
-		editor.mode = INSERT;
+		if (!editor.viewport.is_binary_view) editor.mode = INSERT;
 		break;
 	}
 
 	// Insert (at new line)
 	case 'o': {
-		append_newline(editor);
-		editor.mode = INSERT;
+		if (!editor.viewport.is_binary_view) {
+			append_newline(editor);
+			editor.mode = INSERT;
+		}
 		break;
 	}
 
