@@ -1,7 +1,5 @@
 #pragma once
 
-#define _CRT_SECURE_NO_WARNINGS
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -21,4 +19,4 @@ typedef struct {
 file_buffer_t load_file(const std::string& filename);
 
 // Save a file buffer and exit
-int save_file(const file_buffer_t& file);
+int save_file(file_buffer_t& file, int eflag);

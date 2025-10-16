@@ -1,6 +1,14 @@
-#include "file.h"
+#define _CRT_SECURE_NO_WARNINGS
+
+#include "buffer.hpp"
+#include "rle.hpp"
+#include "huffman.hpp"
+
 #include <fstream>
 #include <iostream>
+
+#define ENCODING_TYPE_RLE 1
+#define ENCODING_TYPE_HFM 2
 
 file_buffer_t load_file(const std::string& filename) {
     file_buffer_t buffer;
@@ -47,7 +55,7 @@ file_buffer_t load_file(const std::string& filename) {
     return buffer;
 }
 
-int save_file(const file_buffer_t& buffer) {
+int save_file(file_buffer_t& buffer, int eflag) {
     // If existing file and not modified
     if (!buffer.modified && !buffer.newfile) return 0;
 
@@ -57,7 +65,25 @@ int save_file(const file_buffer_t& buffer) {
     
     // Write lines from buffer
     for (size_t i = 0; i < buffer.lines.size(); i++) {
-        fputs(buffer.lines[i].c_str(), fp);
+        switch (eflag) {
+        case ENCODING_TYPE_RLE: {
+            std::string encoded;
+            rle_encode(buffer.lines[i], encoded);
+            fputs(encoded.c_str(), fp);
+
+            break;
+        }
+
+        case ENCODING_TYPE_HFM: {
+
+        }
+
+        default: {
+            fputs(buffer.lines[i].c_str(), fp);
+            break;
+        }
+        }
+        
         fputc('\n', fp);
     }
 

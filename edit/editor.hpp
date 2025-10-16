@@ -3,13 +3,19 @@
 #include <stdbool.h>
 #include <string>
 
-#include "../view/viewport.h"
+#include "../view/viewport.hpp"
 
 typedef enum {
 	NORMAL,
 	INSERT,
 	COMMAND
 } editor_mode_t;
+
+typedef enum {
+	NONE,
+	RLE,
+	HFM
+} encoding_flag_t;
 
 typedef struct {
 	viewport_t viewport;
@@ -21,7 +27,7 @@ typedef struct {
 const std::string delimeters_opening = "([{'`\"";
 const std::string delimeters_closing = ")]}'`\"";
 
-editor_t init_editor(const std::string& filename);
+editor_t init_editor(const std::string& filename, encoding_flag_t eflag);
 
 // Command execution
 bool execute_command(editor_t& editor);

@@ -134,15 +134,19 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="edit\editor.cpp" />
-    <ClCompile Include="file\file.cpp" />
+    <ClCompile Include="file\buffer.cpp" />
+    <ClCompile Include="file\huffman.cpp" />
+    <ClCompile Include="file\rle.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="view\viewport.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="common\color.h" />
-    <ClInclude Include="edit\editor.h" />
-    <ClInclude Include="file\file.h" />
-    <ClInclude Include="view\viewport.h" />
+    <ClInclude Include="common\color.hpp" />
+    <ClInclude Include="edit\editor.hpp" />
+    <ClInclude Include="file\buffer.hpp" />
+    <ClInclude Include="file\huffman.hpp" />
+    <ClInclude Include="file\rle.hpp" />
+    <ClInclude Include="view\viewport.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -1,7 +1,7 @@
-#include "viewport.h"
+#include "viewport.hpp"
 
 #include <iostream>
-#include "../common/color.h"
+#include "../common/color.hpp"
 
 #define EDITOR_NORMAL_MODE 0
 #define EDITOR_INSERT_MODE 1

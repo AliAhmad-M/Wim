@@ -18,7 +18,7 @@
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="file\file.cpp">
+    <ClCompile Include="file\buffer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="view\viewport.cpp">
@@ -27,18 +27,30 @@
     <ClCompile Include="edit\editor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="file\rle.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="file\huffman.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="file\file.h">
+    <ClInclude Include="file\buffer.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="view\viewport.h">
+    <ClInclude Include="view\viewport.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="edit\editor.h">
+    <ClInclude Include="edit\editor.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="common\color.h">
+    <ClInclude Include="common\color.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="file\rle.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="file\huffman.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

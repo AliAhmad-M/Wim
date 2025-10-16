@@ -3,7 +3,7 @@
 #include <Windows.h>
 #include <vector>
 
-#include "../file/file.h"
+#include "../file/buffer.hpp"
 
 typedef struct {
     CHAR_INFO* buffer;
