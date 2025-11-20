@@ -30,7 +30,7 @@
     <ClCompile Include="file\rle.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="file\huffman.cpp">
+    <ClCompile Include="undo\stack.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -50,7 +50,7 @@
     <ClInclude Include="file\rle.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="file\huffman.hpp">
+    <ClInclude Include="undo\stack.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

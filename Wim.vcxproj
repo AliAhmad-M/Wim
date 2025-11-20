@@ -135,17 +135,17 @@
   <ItemGroup>
     <ClCompile Include="edit\editor.cpp" />
     <ClCompile Include="file\buffer.cpp" />
-    <ClCompile Include="file\huffman.cpp" />
     <ClCompile Include="file\rle.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="undo\stack.cpp" />
     <ClCompile Include="view\viewport.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="common\color.hpp" />
     <ClInclude Include="edit\editor.hpp" />
     <ClInclude Include="file\buffer.hpp" />
-    <ClInclude Include="file\huffman.hpp" />
     <ClInclude Include="file\rle.hpp" />
+    <ClInclude Include="undo\stack.hpp" />
     <ClInclude Include="view\viewport.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

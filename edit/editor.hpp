@@ -4,6 +4,7 @@
 #include <string>
 
 #include "../view/viewport.hpp"
+#include "../undo/stack.hpp"
 
 typedef enum {
 	NORMAL,
@@ -20,6 +21,8 @@ typedef enum {
 typedef struct {
 	viewport_t viewport;
 	editor_mode_t mode;
+
+	undo_stack_t stack;
 
 	std::string command_buffer;
 } editor_t;

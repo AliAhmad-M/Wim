@@ -4,7 +4,6 @@
 
 #include "../file/buffer.hpp"
 #include "../file/rle.hpp"
-#include "../file/huffman.hpp"
 
 #define KEY_U_ARROW 0x48
 #define KEY_D_ARROW 0x50
@@ -21,6 +20,7 @@
 
 editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is_binary_view) {
 	editor_t editor;
+	editor.stack = init_stack();
 
 	// Load the file and initialize viewport
 	file_buffer_t buffer = load_file(filename);
@@ -59,21 +59,21 @@ bool execute_command(editor_t& editor)
 {
 	std::string cmd = editor.command_buffer.substr(1);
 	std::string main_cmd;
-	std::string flag_str;
+	std::string args_str;
 
 	// Separate command and flags manually
 	size_t space_pos = cmd.find(' ');
 	if (space_pos != std::string::npos) {
 		main_cmd = cmd.substr(0, space_pos);
-		flag_str = cmd.substr(space_pos + 1);
+		args_str = cmd.substr(space_pos + 1);
 	}
 	else {
 		main_cmd = cmd;
 	}
 
 	// Trim possible spaces
-	while (!flag_str.empty() && flag_str[0] == ' ')
-		flag_str.erase(0, 1);
+	while (!args_str.empty() && args_str[0] == ' ')
+		args_str.erase(0, 1);
 
 	// Quit
 	if (main_cmd == "q") return false;
@@ -82,7 +82,7 @@ bool execute_command(editor_t& editor)
 	else if (main_cmd == "w" || main_cmd == "wq") {
 		// Encoding flags for saving
 		encoding_flag_t eflag = NONE;
-		if (strcmp(flag_str.c_str(), "-rle") == 0)
+		if (strcmp(args_str.c_str(), "-rle") == 0)
 			eflag = RLE;
 
 		// Save the file
@@ -205,13 +205,19 @@ void handle_normal_mode(editor_t& editor, int key) {
 	// Move to a different editor mode (insert, command)
 	// Insert (default)
 	case 'i': {
-		if (!editor.viewport.is_binary_view) editor.mode = INSERT;
+		if (!editor.viewport.is_binary_view) {
+			editor.mode = INSERT;
+			add_state_to_stack(editor.stack, editor.viewport);
+		}
 		break;
 	}
 
 	// Insert (default)
 	case 'a': {
-		if (!editor.viewport.is_binary_view) editor.mode = INSERT;
+		if (!editor.viewport.is_binary_view) {
+			editor.mode = INSERT;
+			add_state_to_stack(editor.stack, editor.viewport);
+		} 
 		break;
 	}
 
@@ -220,7 +226,16 @@ void handle_normal_mode(editor_t& editor, int key) {
 		if (!editor.viewport.is_binary_view) {
 			append_newline(editor);
 			editor.mode = INSERT;
+			add_state_to_stack(editor.stack, editor.viewport);
 		}
+		break;
+	}
+
+	// Undo to previous state
+	case 'u': {
+		if (!editor.viewport.is_binary_view) 
+			undo_state_from_stack(editor.stack, editor.viewport);
+
 		break;
 	}
 

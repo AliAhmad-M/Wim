@@ -2,7 +2,6 @@
 
 #include "buffer.hpp"
 #include "rle.hpp"
-#include "huffman.hpp"
 
 #include <fstream>
 #include <iostream>

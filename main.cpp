@@ -8,7 +8,6 @@ int main(int argc, char* argv[]) {
         printf("Usage: wim <filename> [options]\n");
         printf("Options:\n");
         printf("-rle\tDecode RLE encoded file\n");
-        printf("-hfm\tDecode Huffman encoded file\n");
         printf("-b  \tOpen file in binary view mode\n");
         
         return 1;
@@ -22,9 +21,6 @@ int main(int argc, char* argv[]) {
     for (int i = 2; i < argc; i++) {
         if (strcmp(argv[i], "-rle") == 0) {
             eflag = RLE;
-        }
-        else if (strcmp(argv[i], "-hfm") == 0) {
-            eflag = HFM;
         }
         else if (strcmp(argv[i], "-b") == 0) {
             is_binary_view = true;
