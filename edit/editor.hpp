@@ -14,8 +14,7 @@ typedef enum {
 
 typedef enum {
 	NONE,
-	RLE,
-	HFM
+	RLE
 } encoding_flag_t;
 
 typedef struct {

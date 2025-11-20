@@ -19,15 +19,12 @@ int main(int argc, char* argv[]) {
 
     // Parse flags
     for (int i = 2; i < argc; i++) {
-        if (strcmp(argv[i], "-rle") == 0) {
+        if (strcmp(argv[i], "-rle") == 0)
             eflag = RLE;
-        }
-        else if (strcmp(argv[i], "-b") == 0) {
+        else if (strcmp(argv[i], "-b") == 0)
             is_binary_view = true;
-        }
-        else {
+        else
             printf("Warning: Unknown option '%s' ignored.\n", argv[i]);
-        }
     }
 
     // Initialize editor

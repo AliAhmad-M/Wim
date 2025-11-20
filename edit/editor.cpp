@@ -34,11 +34,6 @@ editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is
 		}
 		break;
 
-	case HFM: {
-		break;
-
-	}
-
 	default: {
 		break;
 	}

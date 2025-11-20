@@ -6,8 +6,8 @@
 #include <fstream>
 #include <iostream>
 
+#define ENCODING_TYPE_NONE 0
 #define ENCODING_TYPE_RLE 1
-#define ENCODING_TYPE_HFM 2
 
 file_buffer_t load_file(const std::string& filename) {
     file_buffer_t buffer;
@@ -70,10 +70,6 @@ int save_file(file_buffer_t& buffer, int eflag) {
             rle_encode(buffer.lines[i], encoded);
             fputs(encoded.c_str(), fp);
 
-            break;
-        }
-
-        case ENCODING_TYPE_HFM: {
             break;
         }
 
