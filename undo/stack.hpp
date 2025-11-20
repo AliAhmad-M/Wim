@@ -5,6 +5,8 @@
 
 #include "../view/viewport.hpp"
 
+#define MAX_STACK_SIZE 16
+
 // Viewport state to save
 typedef struct {
 	std::vector<std::string> lines;
