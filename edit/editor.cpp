@@ -18,9 +18,13 @@
 
 #define TABSPACE 0x04
 
+// Define delimeters
+static const std::string delimeters_opening = "([{'`\"";
+static const std::string delimeters_closing = ")]}'`\"";
+static bool auto_close_delimeters = false;
+
 editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is_binary_view) {
 	editor_t editor;
-	editor.stack = init_stack();
 
 	// Load the file and initialize viewport
 	file_buffer_t buffer = load_file(filename);
@@ -43,6 +47,9 @@ editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is
 	editor.viewport = init_viewport(buffer);
 	editor.viewport.is_binary_view = is_binary_view;
 
+	// Initialize undo stack
+	editor.stack = init_stack();
+
 	// Set initial editor state
 	editor.mode = NORMAL;
 	editor.command_buffer = "";
@@ -50,6 +57,7 @@ editor_t init_editor(const std::string& filename, encoding_flag_t eflag, bool is
 	return editor;
 }
 
+// Commands parsing and execution
 bool execute_command(editor_t& editor)
 {
 	std::string cmd = editor.command_buffer.substr(1);
@@ -114,8 +122,8 @@ bool execute_command(editor_t& editor)
 	return true;
 }
 
-
-void append_newline(editor_t& editor) {
+// Append newline after the current line
+static void append_newline(editor_t& editor) {
 	std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
 	editor.viewport.cursor_row++;
 
@@ -127,7 +135,8 @@ void append_newline(editor_t& editor) {
 	editor.viewport.buffer.modified = true;
 }
 
-void insert_newline(editor_t& editor) {
+// Insert newline at the cursor position
+static void insert_newline(editor_t& editor) {
 	std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
 	std::string remainder = line.substr(editor.viewport.cursor_col);
 	line = line.substr(0, editor.viewport.cursor_col);
@@ -141,14 +150,16 @@ void insert_newline(editor_t& editor) {
 	editor.viewport.buffer.modified = true;
 }
 
-void insert_character(editor_t& editor, int key) {
+// Character input at the cursor position
+static void insert_character(editor_t& editor, int key) {
 	std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
 	line.insert(editor.viewport.cursor_col, 1, (char)key);
 	editor.viewport.cursor_col++;
 	editor.viewport.buffer.modified = true;
 }
 
-void handle_normal_mode(editor_t& editor, int key) {
+// Normal mode execution
+static void handle_normal_mode(editor_t& editor, int key) {
 	switch (key) {
 	// Movement - left (h), down (j), up (k), right (l)
 	// Left
@@ -243,7 +254,8 @@ void handle_normal_mode(editor_t& editor, int key) {
 	}
 }
 
-void handle_insert_mode(editor_t& editor, int key, bool special_key) {
+// Insert mode execution
+static void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 
 	switch (key) {
 	// Enter normal mode when escape key pressed
@@ -380,10 +392,12 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 			insert_character(editor, key);
 			std::string& line = editor.viewport.buffer.lines[editor.viewport.cursor_row];
 
-			// Add closing for delimeters
-			for (int i = 0; i < delimeters_opening.size(); i++) {
-				if (key == delimeters_opening[i])
-					line.insert(editor.viewport.cursor_col, 1, (char)delimeters_closing[i]);
+			// Add closing delimeters
+			if (auto_close_delimeters) {
+				for (int i = 0; i < delimeters_opening.size(); i++) {
+					if (key == delimeters_opening[i])
+						line.insert(editor.viewport.cursor_col, 1, (char)delimeters_closing[i]);
+				}
 			}
 		}
 		break;
@@ -391,7 +405,8 @@ void handle_insert_mode(editor_t& editor, int key, bool special_key) {
 	}
 }
 
-bool handle_command_mode(editor_t& editor, int key){
+// Command mode execution
+static bool handle_command_mode(editor_t& editor, int key){
 	bool status = true;
 	
 	switch (key) {
@@ -429,7 +444,6 @@ bool handle_command_mode(editor_t& editor, int key){
 
 	return status;
 }
-
 
 void editor_update(editor_t& editor) {
 	bool running = true;
@@ -495,6 +509,5 @@ void editor_update(editor_t& editor) {
 }
 
 void cleanup_editor(editor_t& editor) {
-	restore_console_state(editor.viewport);
 	cleanup_viewport(editor.viewport);
 }

@@ -34,12 +34,11 @@ typedef struct {
     console_state_t original_state;
 } viewport_t;
 
+// Viewport initialization
 viewport_t init_viewport(const file_buffer_t& buffer);
 
-void save_console_state(viewport_t& viewport);
-void restore_console_state(const viewport_t& viewport);
-
-void clear_screen();
+// Viewport update logic
 void render_viewport(const viewport_t& viewport, int mode, const std::string& command_buffer);
 
+// Cleanup
 void cleanup_viewport(viewport_t& viewport);

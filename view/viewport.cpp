@@ -10,34 +10,8 @@
 #define PADDING_STATUS_BAR 8
 #define PADDING_BINARY_VIEW 4
 
-viewport_t init_viewport(const file_buffer_t& buffer) {
-    // Get console width and height
-    CONSOLE_SCREEN_BUFFER_INFO csbi;
-    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
-    int width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
-    int height = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
-
-    // Create viewport
-    viewport_t viewport;
-    viewport.width = width;
-    viewport.height = height;
-    viewport.buffer = buffer;
-    viewport.cursor_row = 0;
-    viewport.cursor_col = 0;
-    viewport.scroll_offset = 0;
-
-    // Initialize console state
-    viewport.original_state.buffer = nullptr;
-    viewport.original_state.buffer_size.X = 0;
-    viewport.original_state.buffer_size.Y = 0;
-
-    // Save the current console state
-    save_console_state(viewport);
-
-    return viewport;
-}
-
-void save_console_state(viewport_t& viewport) {
+// Save console state when opening file
+static void save_console_state(viewport_t& viewport) {
     HANDLE h_console = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO csbi;
 
@@ -75,7 +49,54 @@ void save_console_state(viewport_t& viewport) {
     }
 }
 
-void restore_console_state(const viewport_t& viewport) {
+// Clear the screen when opening file
+static void clear_screen() {
+    // Get console properties
+    HANDLE h_console = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD screen_coords = { 0, 0 };
+    DWORD chars_written;
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    DWORD console_size;
+
+    GetConsoleScreenBufferInfo(h_console, &csbi);
+    console_size = csbi.dwSize.X * csbi.dwSize.Y;
+
+    // Clear console screen
+    FillConsoleOutputCharacter(h_console, ' ', console_size, screen_coords, &chars_written);
+    GetConsoleScreenBufferInfo(h_console, &csbi);
+    FillConsoleOutputAttribute(h_console, csbi.wAttributes, console_size, screen_coords, &chars_written);
+    SetConsoleCursorPosition(h_console, screen_coords);
+}
+
+viewport_t init_viewport(const file_buffer_t& buffer) {
+    // Get console width and height
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
+    int width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+    int height = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+
+    // Create viewport
+    viewport_t viewport;
+    viewport.width = width;
+    viewport.height = height;
+    viewport.buffer = buffer;
+    viewport.cursor_row = 0;
+    viewport.cursor_col = 0;
+    viewport.scroll_offset = 0;
+
+    // Initialize console state
+    viewport.original_state.buffer = nullptr;
+    viewport.original_state.buffer_size.X = 0;
+    viewport.original_state.buffer_size.Y = 0;
+
+    // Save the current console state
+    save_console_state(viewport);
+
+    return viewport;
+}
+
+// Restore console state when exiting
+static void restore_console_state(const viewport_t& viewport) {
     // No saved state
     if (viewport.original_state.buffer == nullptr) {
         clear_screen();
@@ -97,24 +118,6 @@ void restore_console_state(const viewport_t& viewport) {
 
     // Restore cursor position
     SetConsoleCursorPosition(h_console, viewport.original_state.cursor_pos);
-}
-
-void clear_screen() {
-    // Get console properties
-    HANDLE h_console = GetStdHandle(STD_OUTPUT_HANDLE);
-    COORD screen_coords = { 0, 0 };
-    DWORD chars_written;
-    CONSOLE_SCREEN_BUFFER_INFO csbi;
-    DWORD console_size;
-
-    GetConsoleScreenBufferInfo(h_console, &csbi);
-    console_size = csbi.dwSize.X * csbi.dwSize.Y;
-
-    // Clear console screen
-    FillConsoleOutputCharacter(h_console, ' ', console_size, screen_coords, &chars_written);
-    GetConsoleScreenBufferInfo(h_console, &csbi);
-    FillConsoleOutputAttribute(h_console, csbi.wAttributes, console_size, screen_coords, &chars_written);
-    SetConsoleCursorPosition(h_console, screen_coords);
 }
 
 void render_viewport(const viewport_t& viewport, int mode, const std::string& command_buffer) {
@@ -241,6 +244,8 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
 }
 
 void cleanup_viewport(viewport_t& viewport) {
+    restore_console_state(viewport);
+
     if (viewport.original_state.buffer != nullptr) {
         delete[] viewport.original_state.buffer;
         viewport.original_state.buffer = nullptr;
