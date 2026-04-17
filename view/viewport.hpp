@@ -38,7 +38,7 @@ typedef struct {
 viewport_t init_viewport(const file_buffer_t& buffer);
 
 // Viewport update logic
-void render_viewport(const viewport_t& viewport, int mode, const std::string& command_buffer);
+void render_viewport(viewport_t& viewport, int mode, const std::string& command_buffer);
 
 // Cleanup
 void cleanup_viewport(viewport_t& viewport);

@@ -49,6 +49,173 @@ static void save_console_state(viewport_t& viewport) {
     }
 }
 
+// Scroll the viewport
+static void update_scroll(viewport_t& viewport) {
+    int content_height = viewport.height - 2;
+
+    // Scroll down if cursor is below the visible area
+    if (viewport.cursor_row >= viewport.scroll_offset + content_height) {
+        viewport.scroll_offset = viewport.cursor_row - content_height + 1;
+    }
+
+    // Scroll up if cursor is above the visible area
+    if (viewport.cursor_row < viewport.scroll_offset) {
+        viewport.scroll_offset = viewport.cursor_row;
+    }
+}
+
+// Color highlighting for text
+static std::string highlight_line(const std::string& line) {
+    // C++ keywords to highlight
+    static const std::vector<std::string> keywords = {
+        "auto", "break", "case", "catch", "class", "const", "continue",
+        "default", "delete", "do", "else", "enum", "explicit", "extern",
+        "false", "for", "friend", "goto", "if", "inline", "namespace",
+        "new", "nullptr", "operator", "private", "protected", "public",
+        "return", "sizeof", "static", "struct", "switch", "template",
+        "this", "throw", "true", "try", "typedef", "typename", "union",
+        "using", "virtual", "void", "while",
+
+        // Common types
+        "int", "char", "bool", "float", "double", "long", "short",
+        "unsigned", "signed", "size_t", "string", "std"
+    };
+
+    std::string result;
+    size_t i = 0;
+    size_t len = line.size();
+
+    // Handle preprocessor directives
+    {
+        size_t start = 0;
+        while (start < len && (line[start] == ' ' || line[start] == '\t'))
+            start++;
+        if (start < len && line[start] == '#') {
+            // Find the directive word end
+            size_t dir_end = start + 1;
+            while (dir_end < len && isalpha(line[dir_end])) dir_end++;
+            std::string directive = line.substr(start, dir_end - start);
+
+            result += line.substr(0, start); // leading whitespace
+            result += MAG;
+            result += directive;
+            result += CRESET;
+            i = dir_end;
+
+            // For #include, color the <...> or "..." specially after
+            if (directive == "#include") {
+                // Skip whitespace
+                while (i < len && line[i] == ' ') { result += line[i++]; }
+
+                if (i < len && line[i] == '<') {
+                    size_t close = line.find('>', i);
+                    if (close != std::string::npos) {
+                        result += GRN;
+                        result += line.substr(i, close - i + 1);
+                        result += CRESET;
+                        i = close + 1;
+                    }
+                }
+                else if (i < len && line[i] == '"') {
+                    size_t close = line.find('"', i + 1);
+                    if (close != std::string::npos) {
+                        result += YEL;
+                        result += line.substr(i, close - i + 1);
+                        result += CRESET;
+                        i = close + 1;
+                    }
+                }
+            }
+            // Append rest of line
+            result += WHT;
+            result += line.substr(i);
+            result += CRESET;
+            return result;
+        }
+    }
+
+    // Character by character scan
+    while (i < len) {
+        // Line comment
+        if (i + 1 < len && line[i] == '/' && line[i + 1] == '/') {
+            result += GRN;
+            result += line.substr(i);
+            result += CRESET;
+            return result;
+        }
+
+        // String literal
+        if (line[i] == '"') {
+            result += YEL;
+            result += line[i++];
+            while (i < len) {
+                result += line[i];
+                if (line[i] == '\\' && i + 1 < len) {
+                    result += line[++i]; // escaped char
+                }
+                else if (line[i] == '"') {
+                    i++;
+                    break;
+                }
+                i++;
+            }
+            result += CRESET;
+            continue;
+        }
+
+        // Char literal
+        if (line[i] == '\'') {
+            result += YEL;
+            result += line[i++];
+            while (i < len) {
+                result += line[i];
+                if (line[i] == '\\' && i + 1 < len) {
+                    result += line[++i];
+                }
+                else if (line[i] == '\'') {
+                    i++;
+                    break;
+                }
+                i++;
+            }
+            result += CRESET;
+            continue;
+        }
+
+        // Number literal
+        if (isdigit(line[i]) || (line[i] == '.' && i + 1 < len && isdigit(line[i + 1]))) {
+            result += CYN;
+            while (i < len && (isalnum(line[i]) || line[i] == '.' || line[i] == 'x' || line[i] == 'X'))
+                result += line[i++];
+            result += CRESET;
+            continue;
+        }
+
+        // Keyword or identifier
+        if (isalpha(line[i]) || line[i] == '_') {
+            size_t start = i;
+            while (i < len && (isalnum(line[i]) || line[i] == '_')) i++;
+            std::string word = line.substr(start, i - start);
+
+            bool is_keyword = std::find(keywords.begin(), keywords.end(), word) != keywords.end();
+            if (is_keyword) {
+                result += BLU;
+                result += word;
+                result += CRESET;
+            }
+            else {
+                result += word;
+            }
+            continue;
+        }
+
+        // Default: plain character
+        result += line[i++];
+    }
+
+    return result;
+}
+
 // Clear the screen when opening file
 static void clear_screen() {
     // Get console properties
@@ -120,7 +287,8 @@ static void restore_console_state(const viewport_t& viewport) {
     SetConsoleCursorPosition(h_console, viewport.original_state.cursor_pos);
 }
 
-void render_viewport(const viewport_t& viewport, int mode, const std::string& command_buffer) {
+void render_viewport(viewport_t& viewport, int mode, const std::string& command_buffer) {
+    update_scroll(viewport);
     clear_screen();
 
     int content_height = viewport.height - 2;
@@ -169,7 +337,7 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
                 printf(CYN "%d.   " CRESET, line_idx + 1);
 
                 // Line content
-                std::cout << viewport.buffer.lines[line_idx];
+                std::cout << highlight_line(viewport.buffer.lines[line_idx]);
             }
             else {
                 // Empty
@@ -178,7 +346,6 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
             std::cout << '\n';
         }
     }
-
 
     // Status bar
     std::cout << std::string(viewport.width, '-') << '\n';
@@ -229,7 +396,11 @@ void render_viewport(const viewport_t& viewport, int mode, const std::string& co
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
     COORD cursorPos;
 
-    cursorPos.X = 5 + viewport.cursor_col;
+    int line_number = viewport.cursor_row + 1;
+    int digits = (int)std::to_string(line_number).length();
+    int prefix_width = digits + 4;
+
+    cursorPos.X = prefix_width + viewport.cursor_col;
     cursorPos.Y = viewport.cursor_row - viewport.scroll_offset;
 
     // Make sure cursor is visible
