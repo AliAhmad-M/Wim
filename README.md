@@ -2,22 +2,6 @@
 
 **Wim** is a fast, zero-dependency modal code editor for Windows terminals (`Windows Terminal`, `PowerShell`, `cmd.exe`), written in clean C-style C++ on top of the Win32 Console API and Virtual Terminal sequences.
 
----
-
-## Features
-
-- **Flicker-Free Rendering**: Single-write Virtual Terminal frame buffer (`\x1b[?1049h` alternate screen) with dynamic window resize, horizontal scrolling, tab-stop expansion, block/bar cursor shapes, and UTF-8 wide-glyph support.
-- **Code-Focused Syntax & Smart Editing**: Multi-line syntax highlighting (`C/C++`, `Python`, `JSON`, `Markdown`, `Shell/PowerShell`), live matching-bracket highlighting, `{|}` brace expansion on `Enter`, electric `}` auto-dedent, auto-pairs, `gcc` comment toggling, text objects (`ciw`, `ci"`, `di{`), and `.` dot-repeat.
-- **Native Windows Clipboard Sync**: Yank (`y`, `yy`) and paste (`p`, `P`, or `Ctrl+V` in Insert mode) sync bidirectionally with the Windows system clipboard by default.
-- **Project Workflow Built In**:
-  - Multi-buffer tab bar (`:e`, `:bn`, `:bp`, `gt`, `gT`, `:ls`)
-  - Vertical & horizontal split panes (`:vs`, `:sp`, `Ctrl+W`, mouse click-to-focus)
-  - Built-in directory explorer (`:Ex` / `wim .`) and interactive fuzzy file finder (`Ctrl+P`)
-  - Build & shell runner (`:make` with auto-detected MSBuild/CMake/Make + `:cn`/`:cp` error jumping, and `:!<cmd>`)
-- **Extras**: 128-step Undo/Redo (`u` / `Ctrl+R`) with saved-state tracking, external file-change protection (`E505`), binary Hex + ASCII inspector (`-b` / `:b` / `:t`), optional Run-Length Encoding (`-rle`), and `~/.wimrc` startup configuration.
-
----
-
 ## Building & Setup
 
 ### Build with Visual Studio or MSBuild
