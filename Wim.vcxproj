@@ -104,6 +104,7 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -116,6 +117,7 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -130,22 +132,44 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="common\clipboard.cpp" />
+    <ClCompile Include="common\input.cpp" />
+    <ClCompile Include="common\utf8.cpp" />
+    <ClCompile Include="edit\command.cpp" />
     <ClCompile Include="edit\editor.cpp" />
+    <ClCompile Include="edit\explore.cpp" />
+    <ClCompile Include="edit\motion.cpp" />
+    <ClCompile Include="edit\search.cpp" />
+    <ClCompile Include="edit\shell.cpp" />
+    <ClCompile Include="edit\textobj.cpp" />
     <ClCompile Include="file\buffer.cpp" />
     <ClCompile Include="file\rle.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="undo\stack.cpp" />
+    <ClCompile Include="view\syntax.cpp" />
     <ClCompile Include="view\viewport.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="common\clipboard.hpp" />
     <ClInclude Include="common\color.hpp" />
+    <ClInclude Include="common\config.hpp" />
+    <ClInclude Include="common\input.hpp" />
+    <ClInclude Include="common\utf8.hpp" />
+    <ClInclude Include="edit\command.hpp" />
     <ClInclude Include="edit\editor.hpp" />
+    <ClInclude Include="edit\explore.hpp" />
+    <ClInclude Include="edit\motion.hpp" />
+    <ClInclude Include="edit\search.hpp" />
+    <ClInclude Include="edit\shell.hpp" />
+    <ClInclude Include="edit\textobj.hpp" />
     <ClInclude Include="file\buffer.hpp" />
     <ClInclude Include="file\rle.hpp" />
     <ClInclude Include="undo\stack.hpp" />
+    <ClInclude Include="view\syntax.hpp" />
     <ClInclude Include="view\viewport.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -10,24 +10,22 @@ void rle_encode(const std::string& src, std::string& result) {
         return;
     }
 
-    int i = 0;
-    int len = (int)src.length();
+    size_t i = 0;
+    size_t len = src.length();
 
     while (i < len) {
         char current = src[i];
-        int count = 1;
+        size_t count = 1;
 
-        // Count consecutive occurrences
         while (i + count < len && src[i + count] == current) {
             count++;
         }
 
-        // Add character, delimiter, count, delimiter
         result += current;
         result += '|';
 
-        char buffer[20];
-        sprintf(buffer, "%d", count);
+        char buffer[32];
+        snprintf(buffer, sizeof(buffer), "%zu", count);
         result += buffer;
         result += '|';
 
@@ -42,30 +40,38 @@ void rle_decode(const std::string& src, std::string& result) {
         return;
     }
 
-    int i = 0;
-    int len = (int)src.length();
+    size_t i = 0;
+    size_t len = src.length();
 
     while (i < len) {
-        // Read character
-        if (i >= len) break;
         char current = src[i++];
 
-        // Skip delimiter
-        if (i < len && src[i] == '|') i++;
+        // Verify valid RLE delimiter; if malformed, fallback safely to raw text
+        if (i >= len || src[i] != '|') {
+            result = src;
+            return;
+        }
+        i++; // skip opening '|'
 
-        // Read the count
-        int count = 0;
+        size_t count = 0;
+        bool has_digits = false;
         while (i < len && src[i] >= '0' && src[i] <= '9') {
-            count = count * 10 + (src[i] - '0');
+            has_digits = true;
+            count = count * 10 + (size_t)(src[i] - '0');
+            if (count > (1u << 24)) {
+                // Guard against corrupted huge counts
+                result = src;
+                return;
+            }
             i++;
         }
 
-        // Skip delimiter
-        if (i < len && src[i] == '|') i++;
-
-        // Write character 'count' times
-        for (int k = 0; k < count; k++) {
-            result += current;
+        if (!has_digits || i >= len || src[i] != '|') {
+            result = src;
+            return;
         }
+        i++; // skip closing '|'
+
+        result.append(count, current);
     }
-}
+}
